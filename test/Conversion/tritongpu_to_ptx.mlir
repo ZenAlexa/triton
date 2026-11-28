@@ -1,6 +1,7 @@
 // RUN: split-file %s %t
 // RUN: triton-opt %t/mma-partition.mlir --tritongpu-allocate-warp-groups --allocate-shared-memory-nv='compute-capability=100 ptx-version=87' --convert-triton-gpu-to-llvm='compute-capability=100 ptx-version=87' --canonicalize-llvm-ir --convert-warp-specialize-to-llvm --convert-nv-gpu-to-llvm | mlir-translate --mlir-to-llvmir | opt -passes=instcombine -S | FileCheck %s --check-prefix=MMA-PARTITION
 // RUN: triton-opt %t/common.mlir --allocate-shared-memory-nv='compute-capability=90 ptx-version=83' --convert-triton-gpu-to-llvm='compute-capability=90 ptx-version=83' --convert-nv-gpu-to-llvm | mlir-translate --mlir-to-llvmir | opt -O3 -S | llc -mtriple nvptx64-nvidia-cuda -mcpu=sm_90 -mattr=+ptx83 | FileCheck --check-prefixes CHECK,SM90 --dump-input-context=20 %s
+// RUN: triton-opt %t/common.mlir --symbol-privatize="exclude=fp32_to_fp8e5_rtne" --symbol-dce --allocate-shared-memory-nv='compute-capability=75 ptx-version=83' --convert-triton-gpu-to-llvm='compute-capability=75 ptx-version=83' --convert-nv-gpu-to-llvm | mlir-translate --mlir-to-llvmir | opt -O3 -S | llc -mtriple nvptx64-nvidia-cuda -mcpu=sm_75 -mattr=+ptx83 | FileCheck --check-prefix=SM75 --implicit-check-not=cvt.rz.f16x2.f32 --dump-input-context=20 %s
 // RUN: triton-opt %t/common.mlir --allocate-shared-memory-nv='compute-capability=80 ptx-version=83' --convert-triton-gpu-to-llvm='compute-capability=80 ptx-version=83' --convert-nv-gpu-to-llvm | mlir-translate --mlir-to-llvmir | opt -O3 -S | llc -mtriple nvptx64-nvidia-cuda -mcpu=sm_80 -mattr=+ptx83 | FileCheck --check-prefixes CHECK,SM80 --dump-input-context=20 %s
 // RUN: triton-opt %t/common.mlir --allocate-shared-memory-nv='compute-capability=100 ptx-version=87' --convert-triton-gpu-to-llvm='compute-capability=100 ptx-version=87' --convert-nv-gpu-to-llvm | mlir-translate --mlir-to-llvmir | opt -O3 -S | llc -mtriple nvptx64-nvidia-cuda -mcpu=sm_100 -mattr=+ptx87 | FileCheck --check-prefixes CHECK,SM100 --dump-input-context=20 %s
 // RUN: triton-opt %t/common.mlir --convert-triton-gpu-to-llvm='compute-capability=80 ptx-version=83' -cse | FileCheck --check-prefix=VEC80 --dump-input-context=20 %s
@@ -670,6 +671,8 @@ module attributes {"ttg.num-ctas" = 1 : i32, "ttg.num-warps" = 2 : i32, "ttg.thr
   }
 
   // CHECK-LABEL: .entry fp32_to_fp8e5_rtne(
+  // SM75-LABEL: .entry fp32_to_fp8e5_rtne(
+  // SM75: cvt.rz.f16.f32
   // SM80: add.s32 [[ROUND:%r[0-9]+]], [[BITS:%r[0-9]+]], 65535;
   // SM80: and.b32 [[JAM:%r[0-9]+]], [[ROUND]], 65536;
   // SM80: or.b32 {{%r[0-9]+}}, [[JAM]], [[BITS]];
