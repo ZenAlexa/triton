@@ -44,8 +44,7 @@ def test_topk_arbitrary_k_forward_backward(k, apply_softmax, use_provided_indice
 
     provided_indices = None
     if use_provided_indices:
-        provided_indices = torch.argsort(x.detach(), dim=1, descending=True)[:, :k]
-        provided_indices = provided_indices.flip(1).contiguous().to(torch.int16)
+        provided_indices = torch.argsort(x.detach(), dim=1).to(torch.int16)[:, -k:]
 
     actual = topk(x, k, apply_softmax=apply_softmax, y_indx=provided_indices)
     expected = topk_torch(x_ref, k, apply_softmax=apply_softmax, y_indx=provided_indices)
@@ -84,7 +83,7 @@ def test_topk_all_gather_uses_reserved_bitmap_size(n_rows, k, use_provided_indic
 
     provided_indices = None
     if use_provided_indices:
-        provided_indices = torch.argsort(x, dim=1, descending=True)[:, :k].contiguous().to(torch.int16)
+        provided_indices = torch.argsort(x, dim=1, descending=True).to(torch.int16)[:, :k]
 
     actual = topk(x, k, apply_softmax=False, y_indx=provided_indices, all_gather=True, symm_mem_pool=symm_mem_pool)
     expected = topk_torch(x, k, apply_softmax=False, y_indx=provided_indices)

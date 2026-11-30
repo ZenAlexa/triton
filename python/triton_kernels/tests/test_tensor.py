@@ -777,6 +777,8 @@ def test_make_bitmatrix_metadata(n_rows, n_cols, k):
     # NOTE: `indx` *must* be sorted
     indx = torch.rand(n_rows, n_cols, device=device).argsort(dim=1).int()[:, :k]
     indx = torch.sort(indx, dim=1)[0]
+    if n_rows == 7:
+        indx = indx.T.contiguous().T
     # create bitmask
     rows = torch.arange(n_rows, device=device).unsqueeze(1).expand_as(indx)
     bitmask_data = torch.zeros((n_rows, (n_cols + 31) // 32), dtype=torch.int32, device=device)

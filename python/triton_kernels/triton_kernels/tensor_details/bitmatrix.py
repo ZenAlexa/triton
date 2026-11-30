@@ -110,6 +110,7 @@ def cdiv(x, y):
 
 def make_bitmatrix_metadata(nonzero_indx, bitmatrix):
     assert nonzero_indx.ndim == 2
+    nonzero_indx = nonzero_indx.contiguous()
     PARTIAL_BLOCK_M = 32
     col_sum, col_partial_sum = sum_bitmatrix_rows(bitmatrix, partials_block_size=PARTIAL_BLOCK_M)
     # allocate memory
